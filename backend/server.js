@@ -1,11 +1,10 @@
+import express from "express";
+import cors from "cors";
+import { initDb } from "./config/db.js";
+import authRoutes from "./routes/auth.js";
+import documentRoutes from "./routes/documents.js";
 
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
-
-const { connectDB } = require("./config/db");
-const authRoutes = require("./routes/auth");
-const vaultRoutes = require("./routes/vault");
+const PORT = process.env.PORT || 5000;
 
 const app = express();
 
@@ -13,16 +12,31 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
-app.use("/api/vault", vaultRoutes);
+app.use("/api/documents", documentRoutes);
 
-app.get("/", (req, res) => {
-  res.send("VaultX Backend is running!");
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
 });
 
-const PORT = process.env.PORT || 5000;
+// Error handler (must be last)
+app.use((err, req, res, next) => {
+  let status = err.status || 500;
+  let message = err.message || "Server error";
 
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  if (err.code === "LIMIT_FILE_SIZE") {
+    status = 400;
+    message = "File is too large (max 10 MB)";
+  }
+
+  if (status === 500) console.error(err);
+  res.status(status).json({ message });
+});
+
+initDb()
+  .then(() => {
+    app.listen(PORT, () => console.log(`VaultX server running on port ${PORT}`));
+  })
+  .catch((err) => {
+    console.error("Database setup failed:", err.message);
+    process.exit(1);
   });
-});

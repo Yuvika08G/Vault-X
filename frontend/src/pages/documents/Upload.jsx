@@ -1,206 +1,107 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  FiUploadCloud,
-  FiFileText,
-  FiX,
-} from "react-icons/fi";
+import { Upload as UploadIcon } from "lucide-react";
+import { api, CATEGORIES } from "../../lib/api";
 
-function Upload() {
+export default function Upload() {
   const navigate = useNavigate();
-
   const [file, setFile] = useState(null);
   const [category, setCategory] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-
-    if (selectedFile) {
-      setFile(selectedFile);
-    }
-  };
-
-  const handleUpload = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!file) return setError("Please choose a file");
 
-    if (!file) {
-      alert("Please select a document");
-      return;
+    setError("");
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("category", category || "Other");
+    if (expiry) formData.append("expiry_date", expiry);
+
+    try {
+      await api("/documents", { method: "POST", body: formData });
+      navigate("/documents");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-
-    if (!category) {
-      alert("Please select a category");
-      return;
-    }
-
-    // Backend will be connected here later
-    alert("Document uploaded successfully!");
-
-    navigate("/documents");
   };
 
   return (
-    <div>
+    <>
+      <h2 className="text-4xl font-bold text-stone-900">Upload Document</h2>
+      <p className="text-stone-500 mt-2 mb-8">Add a new document to your VaultX.</p>
 
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-stone-800">
-          Upload Document
-        </h1>
+      <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-8 max-w-3xl">
+        {error && <p className="mb-4 text-red-600 text-sm">{error}</p>}
 
-        <p className="text-stone-500 mt-2">
-          Add a new document to your VaultX.
-        </p>
-      </div>
+        <label className="block text-sm font-medium text-stone-700 mb-2">Document</label>
+        <label className="flex flex-col items-center justify-center border-2 border-dashed border-teal-300 rounded-xl py-14 cursor-pointer hover:bg-teal-50/40">
+          <UploadIcon size={40} className="text-teal-700 mb-4" />
+          <span className="font-semibold text-stone-800">
+            {file ? file.name : "Click to upload your document"}
+          </span>
+          <span className="text-stone-500 text-sm mt-1">PDF, DOC, DOCX, JPG or PNG (max 10 MB)</span>
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            className="hidden"
+            onChange={(e) => setFile(e.target.files[0] || null)}
+          />
+        </label>
 
-      {/* Upload Card */}
-      <div className="bg-white rounded-xl shadow-sm p-8 max-w-3xl">
+        <div className="mt-6">
+          <label className="block text-sm font-medium text-stone-700 mb-2">Category</label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full border border-stone-300 rounded-lg px-4 py-3 outline-none focus:border-teal-600 bg-white"
+          >
+            <option value="">Select category</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <form onSubmit={handleUpload}>
+        <div className="mt-6">
+          <label className="block text-sm font-medium text-stone-700 mb-2">Expiry Date</label>
+          <input
+            type="date"
+            value={expiry}
+            onChange={(e) => setExpiry(e.target.value)}
+            className="w-full border border-stone-300 rounded-lg px-4 py-3 outline-none focus:border-teal-600"
+          />
+          <p className="text-sm text-stone-500 mt-2">
+            Optional — useful for passports, insurance, certificates, etc.
+          </p>
+        </div>
 
-          {/* File Upload */}
-          <div className="mb-6">
-
-            <label className="block text-sm font-medium text-stone-700 mb-2">
-              Document
-            </label>
-
-            {!file ? (
-
-              <label className="border-2 border-dashed border-stone-300 rounded-xl p-10 flex flex-col items-center justify-center cursor-pointer hover:border-[#0F766E] hover:bg-teal-50 transition">
-
-                <FiUploadCloud
-                  size={45}
-                  className="text-[#0F766E] mb-4"
-                />
-
-                <p className="font-medium text-stone-700">
-                  Click to upload your document
-                </p>
-
-                <p className="text-sm text-stone-500 mt-1">
-                  PDF, DOC, DOCX, JPG or PNG
-                </p>
-
-                <input
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                  onChange={handleFileChange}
-                />
-
-              </label>
-
-            ) : (
-
-              <div className="border border-stone-300 rounded-xl p-5 flex items-center justify-between">
-
-                <div className="flex items-center gap-4">
-
-                  <div className="w-12 h-12 bg-teal-50 text-[#0F766E] rounded-lg flex items-center justify-center">
-                    <FiFileText size={22} />
-                  </div>
-
-                  <div>
-
-                    <p className="font-medium text-stone-800">
-                      {file.name}
-                    </p>
-
-                    <p className="text-sm text-stone-500">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB
-                    </p>
-
-                  </div>
-
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setFile(null)}
-                  className="text-stone-500 hover:text-red-600"
-                >
-                  <FiX size={22} />
-                </button>
-
-              </div>
-
-            )}
-
-          </div>
-
-          {/* Category */}
-          <div className="mb-6">
-
-            <label className="block text-sm font-medium text-stone-700 mb-2">
-              Category
-            </label>
-
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full border border-stone-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-[#0F766E]"
-            >
-              <option value="">Select category</option>
-              <option value="Identity">Identity</option>
-              <option value="Education">Education</option>
-              <option value="Medical">Medical</option>
-              <option value="Insurance">Insurance</option>
-              <option value="Finance">Finance</option>
-              <option value="Travel">Travel</option>
-              <option value="Certificates">Certificates</option>
-              <option value="Others">Others</option>
-            </select>
-
-          </div>
-
-          {/* Expiry Date */}
-          <div className="mb-8">
-
-            <label className="block text-sm font-medium text-stone-700 mb-2">
-              Expiry Date
-            </label>
-
-            <input
-              type="date"
-              value={expiryDate}
-              onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full border border-stone-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-[#0F766E]"
-            />
-
-            <p className="text-sm text-stone-500 mt-2">
-              Optional — useful for passports, insurance, certificates, etc.
-            </p>
-
-          </div>
-
-          {/* Buttons */}
-          <div className="flex justify-end gap-4">
-
-            <button
-              type="button"
-              onClick={() => navigate("/documents")}
-              className="px-5 py-3 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="px-6 py-3 bg-[#0F766E] text-white rounded-lg font-medium hover:bg-[#115E59] transition"
-            >
-              Upload Document
-            </button>
-
-          </div>
-
-        </form>
-
-      </div>
-
-    </div>
+        <div className="flex justify-end gap-4 mt-8">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="border border-stone-300 text-stone-700 px-6 py-3 rounded-lg hover:bg-stone-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="bg-teal-700 hover:bg-teal-800 text-white font-semibold px-6 py-3 rounded-lg disabled:opacity-60"
+          >
+            {loading ? "Uploading..." : "Upload Document"}
+          </button>
+        </div>
+      </form>
+    </>
   );
 }
-
-export default Upload;
